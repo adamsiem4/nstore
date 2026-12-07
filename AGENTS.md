@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # NStore
 
-Portfolio-grade full-stack e-commerce app: Next.js App Router, React, TypeScript, Tailwind CSS v4, shadcn/ui, Clerk, Neon Postgres with Drizzle ORM, Stripe, PostHog, Sentry, Resend, deployed on Vercel. Exact versions live in `package.json`.
+Portfolio-grade full-stack e-commerce app: Next.js App Router, React, TypeScript, Tailwind CSS v4, shadcn/ui, Clerk, Neon Postgres with Drizzle ORM, Stripe, PostHog, Sentry, Resend, deployed on Netlify. Exact versions live in `package.json`.
 
 ## Git
 

@@ -4,7 +4,7 @@ import { defineConfig } from "drizzle-kit";
 try {
   process.loadEnvFile(".env.local");
 } catch {
-  // Not present in CI/Vercel — DATABASE_URL comes from the real environment.
+  // Not present in CI/Netlify — DATABASE_URL comes from the real environment.
 }
 
 const databaseUrl = process.env.DATABASE_URL;
