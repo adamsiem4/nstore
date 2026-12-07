@@ -62,7 +62,7 @@ export async function startCheckout() {
     : [];
   const customer = user && address ? await customerWithShipping(user, email, address) : undefined;
 
-  // ponytail: origin from the request — works on localhost and Vercel, no env var
+  // ponytail: origin from the request — works on localhost and Netlify, no env var
   const requestHeaders = await headers();
   const origin = `${requestHeaders.get("x-forwarded-proto") ?? "http"}://${requestHeaders.get("host")}`;
 

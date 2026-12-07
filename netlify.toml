@@ -1,0 +1,7 @@
+[build]
+  command = "bun run build"
+  publish = ".next"
+
+[build.environment]
+  # Netlify's image ships an older Bun; match packageManager in package.json.
+  BUN_VERSION = "1.4.4"

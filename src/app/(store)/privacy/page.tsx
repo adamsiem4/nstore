@@ -98,7 +98,7 @@ export default function PrivacyPage() {
           We use these providers only for the services listed:
         </p>
         <ul className="list-disc space-y-2 pl-5 leading-7 text-muted-foreground">
-          <li>Vercel for hosting and application delivery</li>
+          <li>Netlify for hosting and application delivery</li>
           <li>Neon for Postgres data storage</li>
           <li>Clerk for accounts and authentication</li>
           <li>Stripe for payments and hosted checkout</li>
@@ -144,7 +144,7 @@ export default function PrivacyPage() {
       </section>
 
       <p className="mt-10 border-t pt-6 text-sm text-muted-foreground">
-        Last updated: 10 September 2026
+        Last updated: 7 December 2026
       </p>
     </div>
   );

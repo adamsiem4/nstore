@@ -25,7 +25,7 @@ App Router, TypeScript, Bun, and Tailwind CSS.
 - Resend
 - PostHog
 - Sentry
-- Vercel
+- Netlify
 
 ## Architecture
 
@@ -87,7 +87,7 @@ public/
 - Idempotent Resend confirmation emails for paid orders, members and guests alike (guests at the address they give Stripe Checkout, without the account link), using one branded HTML and plain-text template that also covers the shipped and delivered steps
 - Order-page delivery tracker and status badge, with fulfillment stored on the Stripe payment's metadata; development-only Dev tools are gated by an admin account's saved switch and move only that account's own paid orders through the steps, sending each step's email
 - Consent-gated PostHog analytics, loaded only after the visitor accepts (pageviews, autocapture, Clerk identity, `Products Searched` / `Product Added` (with `source`) / `Product Removed` / `Checkout Started` / `Order Completed` ecommerce events) and Sentry client/server/edge error monitoring
-- Zero-configuration Vercel deployment
+- Netlify deployment configured in `netlify.toml`
 
 Catalog reads go through `src/server/queries/`. Its original
 WebP renders live in `public/products/`; no rendering library or external image
@@ -298,8 +298,14 @@ both audits and the checks above after generation.
 For Stripe, register `/api/webhooks/stripe` and subscribe to
 `payment_intent.*` events.
 
-Deploy by importing the repository into Vercel and adding the variables from
-`.env.example`. Vercel detects Next.js and installs from `bun.lock`.
+Deploy by importing the repository into Netlify and adding the variables from
+`.env.example` before the first build: `NEXT_PUBLIC_*` values are inlined at
+build time, so do not mark them as secret. `netlify.toml` sets the build
+command, the `.next` publish directory and the Bun version; Netlify installs
+from `bun.lock`, takes Node from `.node-version` and adds its Next.js adapter
+automatically. Register the Stripe webhook at
+`https://<site>.netlify.app/api/webhooks/stripe`, then set
+`STRIPE_WEBHOOK_SECRET` to that endpoint's signing secret and redeploy.
 
 ## License
 
