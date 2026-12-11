@@ -20,16 +20,14 @@ The user owns every Git write. Agents edit files and inspect Git state only: nev
 
 Write for the versions installed in `package.json`, using each library's current idiom:
 
-- **Next.js**: read the matching guide in `node_modules/next/dist/docs/` before using an API (e.g. this version uses `src/proxy.ts`, which replaced `middleware.ts`).
+- **Next.js**: `src/proxy.ts` replaced `middleware.ts`.
 - **Tailwind CSS v4**: use the built-in utility whenever one covers an arbitrary value (`scrollbar-none` over `[scrollbar-width:none]`, `data-stuck:` over `data-[stuck]:`, `min-w-3xl` over `min-w-[48rem]`). Apply the IDE's canonical-class suggestions.
 - **Deprecations**: a deprecation warning from lint, tsc, build, or the IDE is a bug; migrate to the replacement.
 - **New dependencies**: add one only when the installed stack cannot reasonably do the job, with `bun add <pkg>@latest`.
 
-## Workflow
+## Project layout
 
-1. Search the project for an existing component, utility, type, query, or pattern before writing a new one; reuse it and follow its conventions.
-2. Make the smallest coherent change: edit existing files, add abstractions only when the task needs them, refactor at scale only when required.
-3. Verify (below).
+Server code lives in `src/server/`: `actions/` (Server Actions), `queries/` (reads), `services/` (Stripe and Resend clients), `db/` (Drizzle client, schema, seed), `emails/`. Tests mirror `src/` under `tests/`.
 
 ## Server and client
 
@@ -43,7 +41,7 @@ Bun only: `bun install`, `bun add`, `bunx`, `bun run <script>`. Scripts are in `
 
 ## Verification
 
-After a change, run these and fix until all pass:
+After a code change, run these and fix until all pass (`test` loads `.env.local`, so it fails without that file):
 
 ```bash
 bun run lint
@@ -51,3 +49,11 @@ bun run typecheck
 bun run test
 bun run build
 ```
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
