@@ -6,7 +6,7 @@
       "name": "nstore",
       "dependencies": {
         "@base-ui/react": "^1.9.0",
-        "@clerk/nextjs": "^7.12.2",
+        "@clerk/nextjs": "^7.12.3",
         "@clerk/ui": "^1.47.2",
         "@neondatabase/serverless": "^1.2.2",
         "@sentry/nextjs": "^11.23.0",
@@ -92,9 +92,9 @@
 
     "@clerk/localizations": ["@clerk/localizations@4.29.2", "", { "dependencies": { "@clerk/shared": "^4.53.0" } }, "sha512-UUfh8HnKuzzXusG+ivQbD5Kg8/E6FI7Y3Kpl6QqKt5INZ01qqZ5vsWk7cOtoHAEaC4uWCNWYPrX7I3qw5vie9A=="],
 
-    "@clerk/mosaic": ["@clerk/mosaic@0.16.0", "", { "dependencies": { "@clerk/shared": "^4.53.0", "@floating-ui/react": "0.27.20" }, "peerDependencies": { "react": "^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0", "react-dom": "^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0" } }, "sha512-3wJhkXMPFXzdUlV7/M8MIhnJIvOv/ie2p7MLc7oEWSfNBg0k4KE9QZQwwqmC46qOovbycWTgDNxn6al9bwmHhg=="],
+    "@clerk/mosaic": ["@clerk/mosaic@0.17.0", "", { "dependencies": { "@clerk/shared": "^4.53.0", "@floating-ui/react": "0.27.20" }, "peerDependencies": { "react": "^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0", "react-dom": "^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0" } }, "sha512-cvGPDiG9hVuMwhdh5WAoMc1VxIvnsCIOMf9qDsUBoLxFPYTGiVViIwi+uolGEDkKcA8E7OzAMlZev1h/FqjEkw=="],
 
-    "@clerk/nextjs": ["@clerk/nextjs@7.12.2", "", { "dependencies": { "@clerk/backend": "^3.36.2", "@clerk/mosaic": "0.16.0", "@clerk/react": "^6.20.1", "@clerk/shared": "^4.53.0", "server-only": "0.0.1" }, "peerDependencies": { "next": "^15.2.8 || ^15.3.8 || ^15.4.10 || ^15.5.9 || ^15.6.0-0 || ^16.0.10 || ^16.1.0-0", "react": "^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0", "react-dom": "^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0" } }, "sha512-GM+V3U0KT7cb3QtjSZD0giNeLJCeKWOnmlXX3UZaML98BYb6j7k0D5PSvxEzFOq01AVAP6rF6Phqv2Bk7Yp2RQ=="],
+    "@clerk/nextjs": ["@clerk/nextjs@7.12.3", "", { "dependencies": { "@clerk/backend": "^3.36.2", "@clerk/mosaic": "0.17.0", "@clerk/react": "^6.20.1", "@clerk/shared": "^4.53.0", "server-only": "0.0.1" }, "peerDependencies": { "next": "^15.2.8 || ^15.3.8 || ^15.4.10 || ^15.5.9 || ^15.6.0-0 || ^16.0.10 || ^16.1.0-0", "react": "^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0", "react-dom": "^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0" } }, "sha512-s7ifnVoCsvkDYcox/hrPFqFl3RNvIY1PqlsPGTz343ejGWcyM06V4c3apRpgR1PIGxepPH4088SCG74oW3C00g=="],
 
     "@clerk/react": ["@clerk/react@6.20.1", "", { "dependencies": { "@clerk/shared": "^4.53.0" }, "peerDependencies": { "react": "^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0", "react-dom": "^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0" } }, "sha512-++G/32CH21hbFiKUxR3I+HXrWDlpxPWhcSB7bhf3mryLcJSxJHqjf7s6RlEeHKhbi0leEnq8mkWbty3PFK74uA=="],
 
