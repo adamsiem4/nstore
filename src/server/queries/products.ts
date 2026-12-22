@@ -1,5 +1,5 @@
 import { asc, sql } from "drizzle-orm";
-import { cacheLife } from "next/cache";
+import { cacheLife, io } from "next/cache";
 import { cache } from "react";
 import { getDb } from "@/server/db";
 import { products } from "@/server/db/schema";
@@ -35,6 +35,7 @@ export const getProducts = cache(
     if (!q) return getCatalog();
 
     // Searches are per-visitor input, so they read Neon directly instead of filling the cache.
+    await io();
     // strpos keeps substring search over name, description, and category; unlike LIKE, bound %/_ stay literal.
     return getDb()
       .select(columns)

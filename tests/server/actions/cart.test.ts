@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "bun:test";
+import { parseCart } from "@/lib/cart";
 
 let cookie: string | undefined;
 let options: Record<string, unknown> | undefined;
@@ -40,7 +41,7 @@ function form(fields: Record<string, string>) {
   return data;
 }
 
-const cart = () => (cookie === undefined ? undefined : JSON.parse(cookie));
+const cart = () => parseCart(cookie);
 
 test("adding stores catalog products in a script-proof cookie and reports whether anything changed", async () => {
   assert.equal(await addToCart(form({ id: "no-such-product" })), false, "only catalog products can be added");
@@ -82,4 +83,13 @@ test("clearing empties the cart", async () => {
   cookie = JSON.stringify({ kettle: 1 });
   await clearCart();
   assert.equal(cookie, undefined);
+});
+
+test("rebuilding an identical basket gives it a new checkout reference", async () => {
+  await addToCart(form({ id: "kettle" }));
+  const first = cookie;
+  await clearCart();
+  await addToCart(form({ id: "kettle" }));
+  assert.deepEqual(cart(), { kettle: 1 });
+  assert.notEqual(cookie, first);
 });

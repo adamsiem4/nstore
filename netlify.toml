@@ -4,4 +4,4 @@
 
 [build.environment]
   # Netlify's image ships an older Bun; match packageManager in package.json.
-  BUN_VERSION = "1.4.4"
+  BUN_VERSION = "1.5.0"

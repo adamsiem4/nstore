@@ -146,7 +146,7 @@ export default async function OrderPage(props: PageProps<"/orders/[id]">) {
                     <span className="capitalize">{order.card.brand}</span> •••• {order.card.last4}
                   </Row>
                 )}
-                {order.email && <Row label="Receipt sent to">{order.email}</Row>}
+                {order.email && <Row label="Contact email">{order.email}</Row>}
               </dl>
             ) : (
               <p className="px-5 py-4 text-sm text-muted-foreground">Not available.</p>

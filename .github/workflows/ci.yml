@@ -44,6 +44,12 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
 
-      # The four catalog tests need a seeded database and skip here.
+      # Seed and image checks run here. Only Neon integration tests need DATABASE_URL.
       - name: Test
         run: bun run test
+
+      - name: Install Chromium for Playwright
+        run: bunx playwright install --with-deps --only-shell chromium
+
+      - name: Test the storefront with isolated PostgreSQL and simulated Stripe
+        run: bun run test:e2e

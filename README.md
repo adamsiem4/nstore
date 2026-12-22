@@ -3,310 +3,137 @@
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Bun](https://img.shields.io/badge/Bun-1.4-14151A?logo=bun&logoColor=white)](https://bun.sh)
+[![Bun](https://img.shields.io/badge/Bun-1.5-14151A?logo=bun&logoColor=white)](https://bun.sh)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![Stripe](https://img.shields.io/badge/Stripe-22-635BFF?logo=stripe&logoColor=white)](https://stripe.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22C55E)](./LICENSE)
 
-NStore is a home appliances and household goods store built with the Next.js
-App Router, TypeScript, Bun, and Tailwind CSS.
+NStore is a portfolio store for home appliances and household goods. It includes a searchable catalog of 50 products in six categories, guest checkout, saved addresses, order tracking and return requests. The storefront supports light and dark themes, keyboard navigation and reduced motion.
 
-## Stack
+## Run locally
 
-- Next.js App Router
-- TypeScript
-- Bun
-- Tailwind CSS
-- shadcn/ui
-- Clerk
-- Neon PostgreSQL
-- Drizzle ORM
-- Stripe
-- Resend
-- PostHog
-- Sentry
-- Netlify
+Use Node.js 24 for Next.js and Bun for package management, scripts and tests. The exact pins live in [`.node-version`](./.node-version) and [`package.json`](./package.json). With fnm, run `fnm install` and `fnm use` from the repository root.
 
-## Architecture
+1. Run `bun install --frozen-lockfile`.
+2. Copy [`.env.example`](./.env.example) to `.env.local` and set both Clerk keys and a development `DATABASE_URL`. Keep the sign-in and sign-up routes from the template.
+3. Run `bun run db:migrate` against the intended database. For a fresh database, follow up with `bun run db:seed`. **Seeding replaces the entire catalog and all detail sheets.** For existing orders, see [Order history](#order-history).
+4. Run `bun run dev` and open [localhost:3000](http://localhost:3000). Try [searching for a kettle](http://localhost:3000/products?q=kettle), adding it to the cart and changing the quantity.
+5. To take a test payment and populate order history, follow [Checkout and webhooks](#checkout-and-webhooks).
 
-- One Next.js application; no separate frontend or backend repository
-- Server Components by default, with narrow Client Component boundaries
-- Cache Components: each page's static shell is prerendered; cart, sign-in state, and orders stream in behind Suspense; the catalog is cached across requests for up to an hour
-- Server-only database access, secrets, authorization, and business logic
-- Server Actions for application mutations and Route Handlers for HTTP endpoints
-- Clerk for authentication and authorization
-- Drizzle's Neon HTTP driver for PostgreSQL access
-- Signed Stripe webhooks as the source of truth for payment state
-- Baseline security headers on every response (`next.config.ts`): same-origin framing only, no MIME sniffing, explicit referrer and permissions policies; no script Content-Security-Policy yet
-
-## Project structure
-
-```text
-src/
-├── app/                App Router pages, API routes, sign-in and sign-up
-├── components/
-│   ├── account/        profile phone form
-│   ├── analytics/      PostHog identity and events
-│   ├── cart/           cart drawer, buttons, and shipping progress
-│   ├── consent/        cookie banner and preferences
-│   ├── help/           help center
-│   ├── layout/         header, footer, account shell, and theme picker
-│   ├── loading/        skeleton loaders
-│   ├── orders/         order list, items, and returns
-│   ├── products/       product cards, grids, and images
-│   └── ui/             shadcn/ui primitives and in-house UI
-├── lib/                cart math, consent, and formatting helpers
-├── server/
-│   ├── actions/        Server Actions
-│   ├── db/             Drizzle client, schema, and seed data
-│   ├── emails/         order email templates
-│   ├── queries/        server-only reads
-│   └── services/       Stripe and Resend clients
-└── types/              shared types
-tests/                  bun test suites, mirroring src/
-drizzle/                generated SQL migrations
-public/
-├── icons/              favicons and manifest icons
-└── products/           catalog renders
-```
-
-## Implemented
-
-- Responsive landing page with keyboard navigation and reduced-motion support
-- Searchable 50-product catalog, and product pages with key details, a specification table, materials, box contents, and care
-- Six household categories with original 1536×1536, text-free 3D product renders
-- Shared storefront layout and shadcn/ui configuration
-- Responsive, theme-aware skeletons for catalog/search, cart, account/addresses, orders, and checkout validation; static content and navigation stream immediately, product images resolve independently, and pulses respect reduced motion. Unknown row counts use representative placeholders; Clerk retains control of its internal loading UI.
-- Product-card quick-add with animated purple success/red error feedback, a slide-out cart drawer, cookie-backed `/cart`, quantity controls, a free-shipping countdown, in-cart suggestions, and order summary
-- Stripe hosted checkout with delivery addresses (a signed-in user's default saved address pre-fills it via a Stripe customer whose id lives in Clerk private metadata) and paid-return cart clearing
-- Clerk sign-in, sign-up, a protected Amazon-style `/account` hub (cards with sub-links for orders, login & security, addresses, plus sign out) that the desktop avatar and the mobile menu link to; Clerk profile at `/account/profile` and security at `/account/profile/security` restyled to match the store, with an optional phone number kept in Clerk private metadata and sent to the Stripe customer at checkout; an `/account/addresses` book (add, edit, remove, one default enforced by a partial unique index); and a signed-in `/orders` history built from webhook-recorded payments
-  - Signed-out visits to `/account`, `/orders`, and their subpages redirect before rendering and preserve the original destination for after sign-in.
-- Return requests from paid orders: an inline item/reason form, persisted confirmation, ownership checks, duplicate protection, and fully refunded-order blocking
-- Drizzle catalog (`products` + `product_details`), payment and saved-address schemas with generated PostgreSQL migrations and an atomic seed script
-- Stripe webhook signature verification and durable payment-status synchronization
-- Idempotent Resend confirmation emails for paid orders, members and guests alike (guests at the address they give Stripe Checkout, without the account link), using one branded HTML and plain-text template that also covers the shipped and delivered steps
-- Order-page delivery tracker and status badge, with fulfillment stored on the Stripe payment's metadata; development-only Dev tools are gated by an admin account's saved switch and move only that account's own paid orders through the steps, sending each step's email
-- Consent-gated PostHog analytics, loaded only after the visitor accepts (pageviews, autocapture, Clerk identity, `Products Searched` / `Product Added` (with `source`) / `Product Removed` / `Checkout Started` / `Order Completed` ecommerce events) and Sentry client/server/edge error monitoring
-- Netlify deployment configured in `netlify.toml`
-
-Catalog reads go through `src/server/queries/`. Its original
-WebP renders live in `public/products/`; no rendering library or external image
-service is required at runtime. Search matches names, descriptions, and categories.
-
-Product names and specifications remain in HTML rather than baked into the
-images, keeping small or floating lettering off the product artwork. When
-replacing renders in place, clear `.next/dev/cache/images` to refresh Next.js
-development image previews.
-
-Catalog and payment data both live in Neon via Drizzle; catalog source data is in
-`src/server/db/seed/`. Product-card adds stay on the catalog; product-detail adds
-show confirmation and slide the cart drawer open. The header bag opens the same
-drawer — a native modal `<dialog>` —
-whose "View cart" link leads to the full `/cart` page, which also serves direct
-visits and no-JS form posts.
-Buttons respond immediately on click, hold bright purple success feedback for two
-seconds, and show red retry feedback for three seconds on failure. Feedback uses
-global color tokens in both themes and respects reduced-motion preferences.
-Orders from €60 ship free; below that, Stripe Checkout adds a €4.95 flat rate,
-and the cart counts down to the threshold.
-Cancelled checkout preserves the cart; `/api/checkout/return` clears it only after
-Stripe confirms a paid session. Configure `STRIPE_SECRET_KEY` to enable payment.
-
-Signed-in customers can request a return from `/orders`. Requests are stored on
-the Stripe PaymentIntent as `returnStatus=requested` and `returnDetails`; review
-them on the payment in the Stripe dashboard. The 30-day window starts at
-delivery; the request flow does not enforce it, so eligibility is checked during
-manual review rather than inferred from the payment date. Return instructions and
-refunds are handled manually; submitting a request does not issue a refund or
-send an email. No database migration or new environment variable is required.
-Order headers and return controls use distinct per-order keys when passed into
-the client-rendered order list.
+For a quick check without credentials, install the dependencies and run `bun run test`. The two Neon integration tests skip when `DATABASE_URL` is absent.
 
 ## Environment
 
-One file holds values: `.env.local`, git-ignored, never committed.
-`.env.example` is the committed template with the same names in the same
-order — copy it and fill in. Where each value comes from:
+Keep local credentials in ignored files. Values prefixed with `NEXT_PUBLIC_` are visible in the browser and are inlined at build time. Rebuild after changing them.
 
-| Variable | Source |
-| --- | --- |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | `bunx clerk@latest init`, or dashboard.clerk.com > API keys |
-| `NEXT_PUBLIC_CLERK_SIGN_*` | routes in this app; defaults already set |
-| `DATABASE_URL` | console.neon.tech > Connect > pooled connection string |
-| `STRIPE_SECRET_KEY` | dashboard.stripe.com in Test mode > API keys |
-| `STRIPE_WEBHOOK_SECRET` | `bunx stripe listen` locally, or the endpoint's signing secret |
-| `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | resend.com > API keys; sender on a verified domain |
-| `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN`, `NEXT_PUBLIC_POSTHOG_HOST` | app.posthog.com > Settings > Project |
-| `NEXT_PUBLIC_SENTRY_DSN` | sentry.io > project > Client Keys (DSN) |
-| `SENTRY_AUTH_TOKEN` | sentry.io > Settings > Auth Tokens; only needed to upload source maps (org and project are set in `next.config.ts`) |
+| Integration | Variables | How to configure |
+| --- | --- | --- |
+| Clerk | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Use the API keys of one Clerk development instance. |
+| Clerk routes | `NEXT_PUBLIC_CLERK_SIGN_IN_URL`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL`, both fallback redirect URLs | The template points at `/sign-in`, `/sign-up` and `/`. |
+| Neon | `DATABASE_URL` | Use the pooled connection string for the intended database branch. The build reads the catalog. |
+| Stripe | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Use a sandbox secret key and the signing secret for the current listener or deployed endpoint. |
+| Resend | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Set both to enable transactional email. Use a verified sender and a test recipient you control. |
+| PostHog | `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN`, `NEXT_PUBLIC_POSTHOG_HOST` | Set the project token and the ingestion host for your region. The browser loads PostHog after analytics consent. |
+| Sentry | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN` | The DSN enables monitoring. The build token enables release and source map uploads. Check the organization and project in [next.config.ts](./next.config.ts) before configuring uploads. |
 
-Every value is optional except Clerk and `DATABASE_URL`: an empty variable
-disables its integration, and server code throws a named error instead of
-failing silently.
+## Checkout and webhooks
 
-The Stripe webhook is the exception: with Resend unset it still records the
-payment, logs that the confirmation email was skipped, and answers 200 so Stripe
-does not retry.
+Use the [Stripe CLI](https://docs.stripe.com/webhooks#local-listener) in a second terminal. After signing in to the sandbox, start forwarding events.
 
-## Development
-
-Use Node.js 24 LTS (24.22.1, pinned in `.node-version`) and Bun 1.4.4.
-Node is the Next.js runtime; Bun is the only package manager. `package.json`
-declares the supported runtime versions and pins the package-manager version.
-If using fnm, run `fnm install` and `fnm use` to select the pinned Node version.
-
-```bash
-bun install
-bun run db:migrate
-bun run db:seed
-bun run dev
+```sh
+stripe listen --forward-to http://localhost:3000/api/webhooks/stripe
 ```
 
-Useful checks:
+Set `STRIPE_WEBHOOK_SECRET` to the listener's signing secret, then restart the dev server. Place a test order from the storefront so the Checkout Session contains the actual basket. Sign in first to see the order in `/orders`.
 
-```bash
-bun run test
+- **Prices and shipping.** The server looks up products from the catalog. Catalog prices are whole euros. Cart totals and Stripe amounts use integer cents. Shipping costs €4.95 below €60 and is free from €60.
+- **Checkout.** Guests supply their email in Stripe Checkout. For members with a default address, the server updates or creates a Stripe customer to prefill shipping details. Clerk private metadata stores the Stripe customer ID and optional phone.
+- **Browser return.** Cancellation keeps the basket. `/api/checkout/return` verifies payment and clears only the cart version associated with that session. An older session can still show confirmation without removing a newer cart.
+- **Payment record.** The signed webhook at `/api/webhooks/stripe` retrieves the current PaymentIntent and upserts it in Neon. After payment succeeds, the handler saves the complete list of items before attempting email delivery. A delayed webhook can make an order appear after the customer reaches the confirmation screen.
+- **Email.** A successful payment triggers a Resend confirmation for members and guests. A per-payment idempotency key and a database timestamp protect against retries. Missing Resend settings leave the payment recorded and skip email. A failed send allows Stripe to retry.
+- **Returns.** Members can request a return from order details. The action checks ownership, payment and refund status, then stores `returnStatus` and `returnDetails` on the PaymentIntent. Staff review the 30-day window from delivery and handle instructions and refunds manually.
+
+## Where to change things
+
+| Area | Entry points |
+| --- | --- |
+| Storefront | [App Router pages](./src/app) and [shared components](./src/components), including local shadcn/ui primitives and Tailwind CSS v4 styles |
+| Authentication | [Clerk proxy](./src/proxy.ts) redirects signed-out account and order visits. Protected pages and actions verify identity on the server. |
+| Cart | [Cart math and shipping](./src/lib/cart.ts), [cookie mutations](./src/server/actions/cart.ts) and [checkout](./src/server/actions/checkout.ts) |
+| Data | [Drizzle schema](./src/server/db/schema.ts), [queries](./src/server/queries), [Server Actions](./src/server/actions) and [SQL migrations](./drizzle) |
+| Payments and email | [Stripe webhook](./src/app/api/webhooks/stripe/route.ts), [service clients](./src/server/services) and [email templates](./src/server/emails) |
+| Monitoring | [PostHog consent and events](./src/lib/posthog.ts), [Sentry settings](./src/lib/sentry.ts) and [client instrumentation](./src/instrumentation-client.ts) |
+
+Server Components render the storefront. Cache Components and partial prefetching are enabled. The unfiltered catalog revalidates after 15 minutes and expires after an hour. Searches query Neon directly. Personalized data such as the cart and order history loads at request time.
+
+### Database and catalog
+
+- For schema changes, edit the Drizzle schema, run `bun run db:generate`, inspect the generated SQL, then apply it to the intended database with `bun run db:migrate`. Use `bun run db:studio` to browse the data.
+- For catalog changes, update [products and detail sheets](./src/server/db/seed) together with the corresponding [WebP images](./public/products). Run the seed tests before `bun run db:seed`. The seed replaces both catalog tables in one transaction and leaves payments and addresses intact.
+- A reseed can leave cached product prices visible for up to an hour. Deploy a fresh build when a catalog change needs to appear immediately.
+
+### Order history
+
+Apply [migration 0004](./drizzle/0004_order_items.sql) before deploying the order queries. It adds `order_items` with a composite primary key on payment ID and Stripe line item ID. Each row preserves the line's position, purchase-time name, quantity, total in minor currency units, currency and optional catalog ID. Replacing the product catalog leaves the order intact.
+
+For existing purchases, use the matching database and Stripe account, then run `bun run db:backfill-orders`. The [importer](./src/server/db/backfill-order-items.ts) checks paid sessions against payment ID, customer ownership, amount and currency. It skips orders that already have items, never replays webhooks and sends no email. Review any unmatched payments in the command summary.
+
+The [order list](./src/server/queries/orders.ts) reads the latest 20 paid orders and their saved items from PostgreSQL. Orders with missing items fall back to Stripe. Older lines without a catalog ID use the product name for links. Order details still retrieve live fulfillment, returns and receipts from Stripe.
+
+### Development-only order simulation
+
+In your Clerk development instance, merge `"role": "admin"` into the user's **private** metadata. Preserve existing keys. Start `bun run dev`, sign in as that user and enable **Your account → Developer tools**. The switch saves `devToolsEnabled` in private metadata.
+
+The order action checks the development environment, the current role, the switch, ownership and paid status. **Simulation writes Stripe metadata and can send real emails.** Use sandbox payments and controlled recipients. Production disables both the switch and simulation.
+
+## Verification
+
+```sh
 bun run lint
 bun run typecheck
+bun run test
 bun run build
 ```
 
-Dependency updates use `bun update` for existing version ranges. Update pinned
-Next.js and `eslint-config-next` together, and React and React DOM together;
-major-version migrations are separate work. Keep `package.json` and `bun.lock`
-in sync, run the checks above, and smoke-test the production storefront and cart.
+`typecheck` generates App Router types before running TypeScript. `bun run test` enables isolated Bun test files, the React server condition and loading of `.env.local`. Seed checks validate product images, prices, specs and descriptions without credentials. With a seeded `DATABASE_URL`, integration tests also compare stored data with the seed and exercise search and lookups.
 
-Dependabot is configured in `.github/dependabot.yml` to check Bun dependencies
-and GitHub Actions weekly. Next.js and `eslint-config-next` share a PR group,
-as do React and React DOM. Bun major-version updates are ignored because those
-migrations require separate review; PRs are not merged automatically.
+[CI](./.github/workflows/ci.yml) runs a frozen install, lint, typecheck, Bun tests and Playwright without application secrets on pull requests and pushes to `master`. Run the full suite and production build locally with the seeded database.
 
-The `CI` workflow in `.github/workflows/ci.yml` runs `bun run lint`,
-`bun run typecheck`, and `bun run test` on every pull request and on pushes to
-`master`. It uses no secrets: the catalog query tests need a seeded database and
-skip when `DATABASE_URL` is unset, so run `bun run test` locally with
-`.env.local` before changing the catalog or its queries. The production build is
-not part of CI because it reads the catalog at build time. Make the `verify`
-check required in the branch ruleset after its first run.
+To check the production build locally, run `bun run start --hostname localhost` and open [localhost:3000](http://localhost:3000). On Windows, binding explicitly to `127.0.0.1` can cause timeouts on routes handled by Clerk. If the client connects over IPv4 only, set `NODE_OPTIONS=--dns-result-order=ipv4first` for the server process.
 
-The `Dependency Security` workflow in `.github/workflows/dependency-security.yml`
-runs `bun audit` on every pull request, on pushes changing the manifest, lockfile,
-or workflow, daily at 06:17 UTC, and on manual dispatch. It audits all locked
-dependencies, including development and transitive packages, without installing
-them or running package lifecycle scripts. Actions are pinned to commit SHAs,
-repository permissions are read-only, and no application secrets are required.
+### Browser tests
 
-[Dependabot currently supports Bun version updates, but not Bun security updates](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories#bun).
-The audit fails on known vulnerabilities or registry errors; it does not create
-fix PRs or replace an application security review. Findings in transitive packages
-or requiring an ignored major migration still need a manually reviewed fix.
-After pushing these files to the default branch, ensure GitHub Actions is enabled
-and make the `bun audit` check required in the branch ruleset to block merges
-when it fails. The first hosted workflow run must complete before selecting
-that check; local verification does not confirm GitHub execution.
-
-The security refresh on 2026-11-05 updates `@sentry/nextjs` to 11.11.0.
-Its [supported upstream update](https://github.com/getsentry/sentry-javascript/releases/tag/11.11.0)
-uses `glob` 14.0.3 and `minimatch` 11.0.4, resolving the affected Sentry tooling chain.
-The application no longer installs the `shadcn` CLI package, removing its unpatched
-`deepmerge` dependency rather than hiding it in `devDependencies`. Existing shadcn/ui
-components remain: accordion keyframes live in `src/app/globals.css`, and state/orientation
-selectors use native Tailwind variants. Lifecycle-script trust is unchanged.
-
-Next.js and `eslint-config-next` remain on 16.4.4, React and React DOM on 19.3.1,
-and `posthog-js` on 1.445.1, with Node 24 type definitions.
-Stripe stays on 22.x because 23.x changes its API contract; ESLint stays on 9.x
-because the React, import, and accessibility plugins do not declare ESLint 10 support.
-TypeScript stays on 5.9.x rather than taking a compiler-major migration;
-TypeScript 7 is outside the current typescript-eslint peer range.
-
-Both `bun audit` and `bun audit --production` report no known vulnerabilities on
-2026-11-05. These are dependency-graph checks, not proof that every storefront
-path is secure.
-
-Two exact-parent Bun overrides resolve the otherwise blocked development findings:
-
-- `drizzle-kit@0.31.11` resolves its deprecated `@esbuild-kit/esm-loader` dependency
-  to `tsx@^4.23.15`, removing `core-utils` and its vulnerable esbuild 0.18.x copy.
-  Drizzle Kit already uses `tsx`; the obsolete dependency's removal is tracked in
-  [upstream PR #5689](https://github.com/drizzle-team/drizzle-orm/pull/5689).
-- `@typescript-eslint/typescript-estree@8.72.1` resolves `minimatch@^11.0.4`,
-  retaining its existing glob-matching API while taking the security fix.
-  Upstream adoption is tracked in
-  [PR #13145](https://github.com/typescript-eslint/typescript-eslint/pull/13145).
-
-These are reviewed, locally maintained exceptions outside the parents' declared
-dependency ranges, not supported upstream releases. Each override stops applying
-when its exact parent version changes: recheck the resolved graph on updates and
-remove the override when the parent adopts a supported fix. No advisory suppression
-or prerelease Drizzle migration is applied; lifecycle-script trust is unchanged.
-
-Verification on 2026-11-05: frozen-lockfile offline installation, lint, typecheck,
-all 22 tests, and the production build pass. Drizzle generates SQL into a temporary
-directory, and its migrate/studio help commands run without database operations.
-A production-browser smoke covers storefront rendering and cart add, view, and
-confirmed removal back to an empty cart at `http://localhost:3108`, using
-`bun run start --hostname localhost --port 3108`.
-Sentry release creation and source-map publishing remain unverified because its
-build hook reported network errors.
-
-### Developer tools (local only)
-
-Clerk private metadata supplies the app-wide admin permission; no Clerk Organization
-or custom session claim is required. In your Clerk development instance, open
-**Users → your user → Metadata → Private** and add `"role": "admin"` to the existing
-JSON object. Preserve other keys, such as `phone` and `stripeCustomerId`.
-Do not put this role in unsafe metadata, which users can edit themselves.
-
-Run `bun run dev`, sign in as that account, and open **Your account → Developer tools**.
-The switch defaults off and saves `devToolsEnabled` as a boolean in the same user's
-private metadata. It follows the account across sessions and devices rather than
-living in a browser cookie. There is no in-app control for granting yourself admin access.
-
-Order simulation requires all three: a development server, private metadata
-`role: "admin"`, and `devToolsEnabled: true`. Both the order-page controls and the
-Server Action enforce this policy. Actions reread the user's backend metadata, so
-turning the switch off or revoking the role also blocks submissions from stale pages.
-Order ownership and paid-payment checks still apply. Production blocks both the
-switch action and order simulation, even for enabled admins.
-
-Simulations write Stripe fulfillment metadata and send real emails even when run
-locally. Use Stripe test keys and appropriate email recipients.
-
-## Database
-
-- Schema: `src/server/db/schema.ts`
-- Queries: `src/server/queries/`
-- Schema changes: edit the schema → `bun run db:generate` → review SQL in `drizzle/` → `bun run db:migrate`
-- Catalog changes: edit `src/server/db/seed/*` → `bun run db:seed`; it replaces `products` and `product_details` in one transaction, leaving payments untouched. The running site caches the catalog (prices included) for up to an hour; a deployment starts a fresh cache
-- Browse data: `bun run db:studio`
-- `bun run test` loads `.env.local`; the query suites read the seeded database
-
-The shadcn CLI is optional, not an application dependency. To generate a component:
-
-```bash
-bunx --bun shadcn@latest add button
+```sh
+bunx playwright install --only-shell chromium
+bun run test:e2e
 ```
 
-The generated components import `cn` from `@/lib/utils`. The downloaded CLI still
-has the [unpatched deepmerge advisory](https://github.com/advisories/GHSA-gcqx-w48m-w2h4);
-the clean production audit does not cover this separate `bunx` execution. Use only
-trusted registries and review generated code and dependency changes. Keep the app
-independent of `shadcn/tailwind.css`, preserve required styles locally, and rerun
-both audits and the checks above after generation.
+The [Playwright suite](./tests/e2e/store.e2e.ts) runs Chromium at desktop and mobile sizes. It covers search, quick add, shipping totals, removal, sign-in redirects, cancellation, guest payment, webhook persistence and a second tab editing the basket during checkout.
 
-For Stripe, register `/api/webhooks/stripe` and subscribe to
-`payment_intent.*` events.
+The command prepares a separate Next.js production build in `.e2e/` on localhost port 3197. It applies the committed migrations to in-memory PostgreSQL through PGlite and seeds the catalog. Only this build uses the simulated Stripe client and `/test-payment` endpoint. The simulated provider signs a delivery to the real webhook handler. Playwright checks the resulting database row and browser return.
 
-Deploy by importing the repository into Netlify and adding the variables from
-`.env.example` before the first build: `NEXT_PUBLIC_*` values are inlined at
-build time, so do not mark them as secret. `netlify.toml` sets the build
-command, the `.next` publish directory and the Bun version; Netlify installs
-from `bun.lock`, takes Node from `.node-version` and adds its Next.js adapter
-automatically. Register the Stripe webhook at
-`https://<site>.netlify.app/api/webhooks/stripe`, then set
-`STRIPE_WEBHOOK_SECRET` to that endpoint's signing secret and redeploy.
+Use the package script to refresh the test copy on each run. These checks do not exercise Stripe's hosted card form, a signed-in Clerk session or Resend delivery. Failed tests leave traces in `test-results/`.
+
+### Dependency maintenance
+
+- Run `bun outdated` and `bun update` for updates within current ranges. Keep the exact Next.js and `eslint-config-next` versions aligned, and upgrade React with React DOM. Review major migrations separately. Keep the Bun pin in sync with [Netlify](./netlify.toml).
+- Review changes to both the manifest and lockfile. Run `bun install --frozen-lockfile`, `bun audit` and `bun audit --production` alongside the checks above. [Dependabot](./.github/dependabot.yml) checks weekly. The [dependency audit](./.github/workflows/dependency-security.yml) also runs daily.
+- The scoped `drizzle-kit@0.31.11` override resolves the old `@esbuild-kit/esm-loader` package to `tsx`. Recheck the resolved dependency tree and Drizzle commands when the parent version changes. Remove the override when upstream no longer needs it.
+
+## Deploy to Netlify
+
+Import the repository, configure environment variables and prepare the target database before the first build. [netlify.toml](./netlify.toml) sets the Bun version, runs `bun run build` and publishes `.next`. The build does not migrate or seed the database.
+
+Register `https://<site>/api/webhooks/stripe` for `payment_intent.*` snapshot events in Stripe. Set the deployed endpoint's signing secret in Netlify and redeploy. Verify guest and member checkout, webhook delivery, email and the same-origin Sentry tunnel at `/monitoring` on the deployed site.
+
+## Next priorities
+
+1. **Before accepting live payments**, replace the placeholder [privacy contact](./src/app/%28store%29/privacy/page.tsx), verify the email sender and run complete sandbox purchases for guests and members. Include cancellation, a changed cart, a multi-page basket and a retried webhook.
+2. **Build an admin workflow.** Track shipping, delivery and return decisions in PostgreSQL with an audit history. Keep development-only simulation separate from staff actions.
+3. **Expand order history.** Give orders unique public numbers and preserve existing links. Paginate and search across all of a customer's orders.
+4. **Extend integration coverage.** Check signed-in purchases and the deployable build with an isolated Neon branch and sandbox services.
+5. **Improve product discovery.** Add product structured data, a sitemap, indexing rules, filters, sorting and a wishlist.
 
 ## License
 
-MIT — see [LICENSE](./LICENSE).
+[MIT](./LICENSE).
