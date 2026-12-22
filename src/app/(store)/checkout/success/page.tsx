@@ -5,6 +5,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CaptureEvent } from "@/components/analytics/capture-event";
 import { pillButtonVariants } from "@/components/ui/pill-button";
+import { orderMoney } from "@/lib/utils";
+import { getCheckoutItems } from "@/server/queries/checkout";
 import { orderNumber } from "@/server/queries/orders";
 import { getStripe } from "@/server/services/stripe";
 
@@ -16,17 +18,17 @@ export default async function CheckoutSuccessPage(
   const { session_id: sessionId } = await props.searchParams;
   if (typeof sessionId !== "string") notFound();
 
-  const session = await getStripe()
-    .checkout.sessions.retrieve(sessionId, { expand: ["line_items"] })
+  const stripe = getStripe();
+  const session = await stripe.checkout.sessions
+    .retrieve(sessionId, { expand: ["line_items"] })
     .catch(() => null);
 
   if (!session || session.payment_status !== "paid") notFound();
 
-  const currency = new Intl.NumberFormat("en-IE", {
-    style: "currency",
-    currency: session.currency ?? "eur",
-  });
-  const total = currency.format((session.amount_total ?? 0) / 100);
+  // A second Stripe request can fail after payment has already been confirmed.
+  const items = await getCheckoutItems(stripe, session).catch(() => null);
+  const currency = session.currency ?? "eur";
+  const total = orderMoney(session.amount_total ?? 0, currency);
   const shipping = session.shipping_cost?.amount_total;
   // ponytail: one uuid per Stripe session, so a reload re-sends the same event
   // and PostHog storage dedupes it (eventually, same day; not instantly).
@@ -49,7 +51,7 @@ export default async function CheckoutSuccessPage(
           revenue: (session.amount_subtotal ?? 0) / 100,
           shipping: (shipping ?? 0) / 100,
           currency: session.currency?.toUpperCase(),
-          products: session.line_items?.data.map((item) => ({
+          products: items?.map((item) => ({
             name: item.description,
             quantity: item.quantity,
           })),
@@ -60,29 +62,24 @@ export default async function CheckoutSuccessPage(
       </p>
       <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">Thanks for your order</h1>
       <p className="mt-4 text-lg text-muted-foreground">
-        We charged {total}
-        {session.customer_details?.email ? ` and emailed ${session.customer_details.email}` : ""}
+        We charged {total}.
       </p>
 
       <ul className="mt-8 flex flex-col gap-2 text-left text-sm">
-        {session.line_items?.data.map((item) => (
+        {!items && <li>Item details are unavailable. Refresh the page to try again.</li>}
+        {items?.map((item) => (
           <li key={item.id} className="flex items-center justify-between gap-4 border-b pb-2">
             <span>
               {item.quantity}× {item.description}
             </span>
-            <span className="tabular-nums text-muted-foreground">
-              {new Intl.NumberFormat("en-IE", {
-                style: "currency",
-                currency: item.currency,
-              }).format(item.amount_total / 100)}
-            </span>
+            <span className="tabular-nums text-muted-foreground">{orderMoney(item.amount_total, item.currency)}</span>
           </li>
         ))}
         {shipping !== undefined && (
           <li className="flex items-center justify-between gap-4 border-b pb-2">
             <span>Shipping</span>
             <span className="tabular-nums text-muted-foreground">
-              {shipping ? currency.format(shipping / 100) : "Free"}
+              {shipping ? orderMoney(shipping, currency) : "Free"}
             </span>
           </li>
         )}

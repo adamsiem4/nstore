@@ -5,6 +5,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -61,6 +62,22 @@ export const payments = pgTable(
     // Postgres walks it backwards for the newest-first sort.
     index("payments_orders_idx").on(table.clerkUserId, table.status, table.createdAt),
   ],
+);
+
+/** Purchase-time values survive catalog replacements. Only the payment is a foreign key. */
+export const orderItems = pgTable(
+  "order_items",
+  {
+    paymentId: text("payment_id").notNull().references(() => payments.id),
+    id: text("stripe_line_item_id").notNull(),
+    position: integer("position").notNull(),
+    productId: text("product_id"),
+    name: text("name"),
+    quantity: integer("quantity"),
+    amount: integer("amount").notNull(),
+    currency: text("currency").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.paymentId, table.id] })],
 );
 
 /** Saved delivery addresses; the default one pre-fills Stripe Checkout. */

@@ -2,10 +2,11 @@
 
 import { auth, clerkClient, currentUser, type User } from "@clerk/nextjs/server";
 import { and, eq } from "drizzle-orm";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { SHIPPING_COUNTRIES, toLineItems, totals } from "@/lib/cart";
+import { CART_COOKIE, SHIPPING_COUNTRIES, toLineItems, totals } from "@/lib/cart";
 import { getCartLines } from "@/server/queries/cart";
+import { cartReference } from "@/server/queries/checkout";
 import { getDb } from "@/server/db";
 import { addresses } from "@/server/db/schema";
 import { getStripe } from "@/server/services/stripe";
@@ -68,6 +69,7 @@ export async function startCheckout() {
 
   const session = await getStripe().checkout.sessions.create({
     mode: "payment",
+    client_reference_id: cartReference((await cookies()).get(CART_COOKIE)?.value),
     line_items: toLineItems(lines),
     // Stripe takes one or the other; the customer already carries the email.
     ...(customer ? { customer } : { customer_email: email }),

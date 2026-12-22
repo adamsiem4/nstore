@@ -15,7 +15,8 @@ async function changeQuantity(id: string, delta: number) {
   const next = withQty(cart, id, delta);
   if (next[id] === cart[id]) return false;
 
-  jar.set(CART_COOKIE, JSON.stringify(next), {
+  // A later purchase of the same products must have a different checkout reference.
+  jar.set(CART_COOKIE, JSON.stringify({ ...next, _revision: crypto.randomUUID() }), {
     path: "/",
     httpOnly: true,
     sameSite: "lax",

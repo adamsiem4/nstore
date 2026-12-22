@@ -1,7 +1,7 @@
 import type Stripe from "stripe";
 import type { Product } from "@/types/product";
 
-// ponytail: the cart is a cookie of {id: qty} — no store, no client state, no db
+// Only product quantities enter the cart. The cookie may also carry a string revision.
 export type Cart = Record<string, number>;
 
 export const CART_COOKIE = "cart";
@@ -32,7 +32,7 @@ export function parseCart(raw: string | undefined): Cart {
 
   const cart: Cart = {};
   for (const [id, qty] of Object.entries(parsed)) {
-    if (typeof qty === "number" && Number.isInteger(qty) && qty > 0) {
+    if (id !== "_revision" && typeof qty === "number" && Number.isInteger(qty) && qty > 0) {
       cart[id] = Math.min(qty, MAX_QTY);
     }
   }
@@ -81,6 +81,7 @@ export function toLineItems(
 ): Stripe.Checkout.SessionCreateParams.LineItem[] {
   return lines.map(({ product, quantity }) => ({
     quantity,
+    metadata: { productId: product.id },
     price_data: {
       currency: "eur",
       unit_amount: product.price * 100,

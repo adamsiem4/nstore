@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { beforeEach, mock, test } from "bun:test";
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
@@ -39,6 +40,7 @@ mock.module("@clerk/nextjs/server", () => ({
   } } }),
 }));
 mock.module("next/headers", () => ({
+  cookies: async () => ({ get: () => ({ value: '{"kettle":1}' }) }),
   headers: async () => new Headers({ host: "shop.example", "x-forwarded-proto": "https" }),
 }));
 // The real redirect() throws to stop the action; so does this one, with the target in the message.
@@ -92,8 +94,10 @@ test("a guest pays catalog prices plus flat shipping and returns through the pai
   await assert.rejects(startCheckout(), toStripe);
 
   const [session] = sessions;
+  assert.equal(session.client_reference_id, createHash("sha256").update('{"kettle":1}').digest("hex"));
   assert.deepEqual(session.line_items, [{
     quantity: 1,
+    metadata: { productId: "kettle" },
     price_data: { currency: "eur", unit_amount: 4900, product_data: { name: "Kettle", description: "Boils water" } },
   }]);
   assert.deepEqual(shippingOf(session), { type: "fixed_amount", display_name: "Standard shipping", fixed_amount: { amount: 495, currency: "eur" } });

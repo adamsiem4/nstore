@@ -41,7 +41,7 @@ export default function CookiesPage() {
             <tbody className="align-top">
               <tr className="border-t">
                 <th scope="row" className="px-4 py-4 font-mono font-medium">cart</th>
-                <td className="px-4 py-4 text-muted-foreground">Stores product IDs and quantities so your basket works between pages.</td>
+                <td className="px-4 py-4 text-muted-foreground">Stores product IDs, quantities and a basket version so checkout clears only the basket you paid for.</td>
                 <td className="px-4 py-4 text-muted-foreground">Strictly necessary first-party cookie</td>
                 <td className="px-4 py-4 text-muted-foreground">30 days</td>
               </tr>

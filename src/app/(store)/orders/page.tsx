@@ -16,8 +16,7 @@ export default async function OrdersPage() {
   const orders = await getOrders(userId);
 
   // Markup stays server-rendered; OrderList only filters it as you type.
-  // ponytail: search covers the 20 orders loaded above; move it to SQL once
-  // line items are persisted and the list paginates.
+  // Search covers the latest 20 orders loaded above.
   const rows = orders.map((order) => ({
     id: order.id,
     text: [`#${order.number}`, orderDate.format(order.createdAt), ...order.items.map((item) => item.name)]

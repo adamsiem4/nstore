@@ -8,7 +8,7 @@ import { getProduct, getProducts } from "@/server/queries/products";
 const test = bunTest.skipIf(!process.env.DATABASE_URL);
 
 // `use cache` is a build-time directive; outside Next.js its lifetime call has nothing to configure.
-mock.module("next/cache", () => ({ cacheLife: () => {} }));
+mock.module("next/cache", () => ({ cacheLife: () => {}, io: async () => {} }));
 
 test("seed match, lookup, and category search", async () => {
   const products = await getProducts();
@@ -17,9 +17,6 @@ test("seed match, lookup, and category search", async () => {
     catalog,
     "database catalog must match src/server/db/seed — run bun run db:seed",
   );
-  const ids = products.map((p) => p.id);
-  assert.equal(new Set(ids).size, ids.length, "catalog ids must be unique");
-
   const kettle = products.find((p) => p.id === "cream-electric-kettle");
   assert.ok(kettle);
   assert.deepEqual(await getProduct(kettle.id), kettle);

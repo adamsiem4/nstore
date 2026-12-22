@@ -37,6 +37,4 @@ export default withSentryConfig(nextConfig, {
   widenClientFileUpload: true,
   // Strips the SDK's internal logger; the `debug` init option is never used.
   bundleSizeOptimizations: { excludeDebugStatements: true },
-  // Same-origin route so ad blockers don't drop client errors.
-  tunnelRoute: "/monitoring",
 });

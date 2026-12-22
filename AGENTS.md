@@ -10,38 +10,37 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # NStore
 
-Portfolio-grade full-stack e-commerce app: Next.js App Router, React, TypeScript, Tailwind CSS v4, shadcn/ui, Clerk, Neon Postgres with Drizzle ORM, Stripe, PostHog, Sentry, Resend, deployed on Netlify. Exact versions live in `package.json`.
+NStore is a portfolio storefront for home appliances and household goods. See [README.md](./README.md) for setup, integrations and deployment. Keep both Next.js managed blocks in this file.
 
 ## Git
 
-The user owns every Git write. Agents edit files and inspect Git state only: never stage, commit, push, merge, rebase, or open PRs.
+The user owns every Git write. Agents may edit files and inspect Git state only. Never stage, commit, push, merge, rebase, or open PRs.
 
-## Latest idioms
+## Tooling and updates
 
-Write for the versions installed in `package.json`, using each library's current idiom:
+- Use Node.js from `.node-version` for Next.js and Bun from `packageManager` for all package and script commands. Translate npm, npx and pnpm examples to `bun install`, `bun add`, `bunx` or `bun run <script>`.
+- Use `bun install --frozen-lockfile` for a reproducible install. Update `package.json` and `bun.lock` together. Keep Next.js paired with `eslint-config-next`, React with React DOM, and the Bun pin with `netlify.toml`.
+- Add a dependency only when the installed stack cannot reasonably do the job. Use `bun add <pkg>@latest`. Check the scoped Drizzle Kit override when updating its parent.
+- Follow the installed versions' APIs. Migrate deprecated usage reported by lint, TypeScript, builds or the IDE.
 
-- **Next.js**: `src/proxy.ts` replaced `middleware.ts`.
-- **Tailwind CSS v4**: use the built-in utility whenever one covers an arbitrary value (`scrollbar-none` over `[scrollbar-width:none]`, `data-stuck:` over `data-[stuck]:`, `min-w-3xl` over `min-w-[48rem]`). Apply the IDE's canonical-class suggestions.
-- **Deprecations**: a deprecation warning from lint, tsc, build, or the IDE is a bug; migrate to the replacement.
-- **New dependencies**: add one only when the installed stack cannot reasonably do the job, with `bun add <pkg>@latest`.
+## App conventions
 
-## Project layout
+- App Router pages live in `src/app/` and shared UI in `src/components/`. Use Server Components by default and keep `"use client"` boundaries small. Keep request-specific data outside shared caches and behind appropriate Suspense boundaries.
+- Use Tailwind CSS v4 canonical utilities whenever available, including `scrollbar-none`, `data-stuck:` and `min-w-3xl`. Apply the IDE's canonical-class suggestions.
+- In `src/server/`, use `actions/` for mutations, `queries/` for reads, `services/` for Stripe and Resend clients, `db/` for Drizzle and seed data, and `emails/` for templates. Reserve Route Handlers for HTTP endpoints such as Stripe callbacks.
+- Keep secrets, database access, authorization, Stripe operations and business rules on the server. Use `src/proxy.ts` for Clerk redirects. Check identity and ownership again inside protected reads and mutations.
 
-Server code lives in `src/server/`: `actions/` (Server Actions), `queries/` (reads), `services/` (Stripe and Resend clients), `db/` (Drizzle client, schema, seed), `emails/`. Tests mirror `src/` under `tests/`.
+## Store invariants
 
-## Server and client
-
-- Default to Server Components; keep `"use client"` boundaries small.
-- Keep database access, secrets, Stripe server logic, authorization, and business logic on the server.
-- Use Route Handlers only for real HTTP endpoints, such as webhooks.
-
-## Tooling
-
-Bun only: `bun install`, `bun add`, `bunx`, `bun run <script>`. Scripts are in `package.json`. Where a skill shows `npm`, `npx` or `pnpm` commands, run the Bun equivalent.
+- Treat the cart cookie as untrusted. Resolve products and prices on the server. Catalog prices are whole euros. Cart totals and Stripe amounts are integer cents. Clear only the cart matching a paid Checkout Session.
+- Verify webhook signatures against the raw body. Keep payment writes and confirmation emails safe to retry. Use `getCheckoutItems` for paginated Stripe line items.
+- Save paid line items in `order_items` even with email disabled. Keep historical names, amounts and product IDs independent of reseeds. Use stored items for order lists and keep the Stripe fallback for older payments.
+- Keep PostHog behind analytics consent and keep checkout session IDs out of events.
+- Generate schema changes with `bun run db:generate` and inspect the SQL in `drizzle/`. Check the target database before migrations or seeding. The seed replaces the catalog and detail sheets.
 
 ## Verification
 
-After a code change, run these and fix until all pass (`test` loads `.env.local`, so it fails without that file):
+Mirror `src/` under `tests/`. After code changes, run all four checks and fix failures.
 
 ```bash
 bun run lint
@@ -49,6 +48,10 @@ bun run typecheck
 bun run test
 bun run build
 ```
+
+Use `bun run test` to preserve module isolation, React server conditions and local environment loading. Without `DATABASE_URL`, Neon integration tests skip. Full verification and the build need a seeded database. Report skipped checks. After dependency changes also run `bun audit` and `bun audit --production`.
+
+For storefront, order and checkout changes run `bun run test:e2e`. Install the browser once with `bunx playwright install --only-shell chromium`. The runner creates a disposable build under `.e2e/`. Keep its PGlite driver, simulated payment endpoint and Stripe fixture in `tests/`, outside the deployed app.
 
 <!-- BEGIN:nextjs-agent-upgrade -->
 
