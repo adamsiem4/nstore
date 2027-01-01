@@ -5,3 +5,8 @@
 [build.environment]
   # Netlify's image ships an older Bun; match packageManager in package.json.
   BUN_VERSION = "1.5.0"
+  BUN_FLAGS = "--frozen-lockfile"
+
+[context.production]
+  # Run tests without access to the live catalog. Restore DATABASE_URL for Next.js.
+  command = "bun run lint && DATABASE_URL='' bun run test && bun run build"

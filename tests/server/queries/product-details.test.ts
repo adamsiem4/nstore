@@ -4,8 +4,11 @@ import { getDb } from "@/server/db";
 import { productDetails } from "@/server/db/schema";
 import { sheets } from "@/server/db/seed/product-details";
 import { getProductDetails } from "@/server/queries/product-details";
+import { setupTestCatalog } from "../../helpers/catalog";
 
-test.skipIf(!process.env.DATABASE_URL)("stored sheets match the seed and product lookups", async () => {
+await setupTestCatalog();
+
+test("stored sheets match the seed and product lookups", async () => {
   // Compare the entire table in one request, then exercise the page query for a hit and a miss.
   const rows = await getDb().select().from(productDetails);
   const stored = Object.fromEntries(rows.map(({ productId, ...sheet }) => [productId, sheet]));

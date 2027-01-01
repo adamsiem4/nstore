@@ -3,6 +3,8 @@ name: Dependency Security
 on:
   pull_request:
   push:
+    branches:
+      - master
     paths:
       - "package.json"
       - "bun.lock"
@@ -13,6 +15,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: audit-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   audit:
