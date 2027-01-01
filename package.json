@@ -57,6 +57,9 @@
   },
   "packageManager": "bun@1.5.0",
   "overrides": {
+    "@sentry/bundler-plugins": {
+      "glob": "^15.0.21"
+    },
     "drizzle-kit@0.31.11": {
       "@esbuild-kit/esm-loader": "npm:tsx@^4.23.15"
     }
