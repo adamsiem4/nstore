@@ -1,11 +1,10 @@
-// ponytail: needs DATABASE_URL and a seeded database (`bun run db:migrate && bun run db:seed`);
-// without one (CI, a fresh clone) it is skipped rather than failed.
 import assert from "node:assert/strict";
-import { mock, test as bunTest } from "bun:test";
+import { mock, test } from "bun:test";
 import { catalog } from "@/server/db/seed/products";
 import { getProduct, getProducts } from "@/server/queries/products";
+import { setupTestCatalog } from "../../helpers/catalog";
 
-const test = bunTest.skipIf(!process.env.DATABASE_URL);
+await setupTestCatalog();
 
 // `use cache` is a build-time directive; outside Next.js its lifetime call has nothing to configure.
 mock.module("next/cache", () => ({ cacheLife: () => {}, io: async () => {} }));

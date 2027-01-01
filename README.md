@@ -20,7 +20,7 @@ Use Node.js 24 for Next.js and Bun for package management, scripts and tests. Th
 4. Run `bun run dev` and open [localhost:3000](http://localhost:3000). Try [searching for a kettle](http://localhost:3000/products?q=kettle), adding it to the cart and changing the quantity.
 5. To take a test payment and populate order history, follow [Checkout and webhooks](#checkout-and-webhooks).
 
-For a quick check without credentials, install the dependencies and run `bun run test`. The two Neon integration tests skip when `DATABASE_URL` is absent.
+For a quick check without credentials, install the dependencies and run `bun run test`. Without `DATABASE_URL`, the catalog queries run against a temporary PostgreSQL database using PGlite.
 
 ## Environment
 
@@ -97,9 +97,18 @@ bun run build
 
 `typecheck` generates App Router types before running TypeScript. `bun run test` enables isolated Bun test files, the React server condition and loading of `.env.local`. Seed checks validate product images, prices, specs and descriptions without credentials. With a seeded `DATABASE_URL`, integration tests also compare stored data with the seed and exercise search and lookups.
 
-[CI](./.github/workflows/ci.yml) runs a frozen install, lint, typecheck, Bun tests and Playwright without application secrets on pull requests and pushes to `master`. Run the full suite and production build locally with the seeded database.
-
 To check the production build locally, run `bun run start --hostname localhost` and open [localhost:3000](http://localhost:3000). On Windows, binding explicitly to `127.0.0.1` can cause timeouts on routes handled by Clerk. If the client connects over IPv4 only, set `NODE_OPTIONS=--dns-result-order=ipv4first` for the server process.
+
+### Continuous integration
+
+On pull requests and pushes to `master`, [GitHub Actions](./.github/workflows/ci.yml) runs two jobs in parallel without application secrets. Both install dependencies from the frozen lockfile.
+
+- `checks` runs ESLint, TypeScript and the Bun tests. The catalog tests apply the committed migrations and seed an in-memory database.
+- `storefront` builds the isolated test app and runs Playwright. A committed `test.only` fails the job. After a browser failure, download `playwright-traces` from the run summary within seven days and open an extracted trace with `bunx playwright show-trace <path-to-trace.zip>`.
+
+The `verify` check passes only when both jobs pass. The separate [dependency audit](./.github/workflows/dependency-security.yml) runs on every pull request, daily and on relevant changes to `master`. Both workflows also support manual runs.
+
+To block merges when a check fails, require **both** `verify` and `bun audit` in the GitHub ruleset for `master`. Netlify starts its own builds independently of GitHub Actions.
 
 ### Browser tests
 
@@ -122,7 +131,9 @@ Use the package script to refresh the test copy on each run. These checks do not
 
 ## Deploy to Netlify
 
-Import the repository, configure environment variables and prepare the target database before the first build. [netlify.toml](./netlify.toml) sets the Bun version, runs `bun run build` and publishes `.next`. The build does not migrate or seed the database.
+Import the repository, select the production branch in Netlify, configure environment variables and prepare the target database before the first build. [netlify.toml](./netlify.toml) pins Bun and requests a frozen install. Deploy Previews run `bun run build` for review.
+
+Production deploys first run lint and the Bun tests. Only the test command gets an empty `DATABASE_URL` so it uses PGlite. If either check fails, the build stops before publication. Next.js then builds with the configured database and Netlify publishes `.next`. No deploy migrates or seeds the target database.
 
 Register `https://<site>/api/webhooks/stripe` for `payment_intent.*` snapshot events in Stripe. Set the deployed endpoint's signing secret in Netlify and redeploy. Verify guest and member checkout, webhook delivery, email and the same-origin Sentry tunnel at `/monitoring` on the deployed site.
 
